@@ -1,0 +1,38 @@
+name: Import verified research archive (one time)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack the supplied research archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '1d446d82c5bdb7f13ce26330b84a0d92b559ff94e655f569265148f059015f33  Ball-and-Plate-Research.zip' | sha256sum -c -
+          test ! -e docs/validation.md
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          allowed = {'arduino','python','datasets','manuscript','docs','results','tools','tests','media','README.md','CITATION.cff','LICENSE-NOTICE.md','requirements.txt','requirements-dev.txt','.gitignore'}
+          with ZipFile('Ball-and-Plate-Research.zip') as archive:
+              assert archive.testzip() is None
+              assert len(archive.namelist()) == 96
+              for item in archive.infolist():
+                  path = PurePosixPath(item.filename)
+                  assert not path.is_absolute() and '..' not in path.parts
+                  if path.as_posix() == '.github/workflows/ci.yml':
+                      continue
+                  assert path.parts[0] in allowed, item.filename
+                  archive.extract(item, '.')
+          PY
+          sha256sum -c docs/original-files.sha256
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- .
+          git diff --cached --quiet || git commit -m 'Publish manuscript, experimental data, controller source, figures and reproducibility tools'
+          git push origin HEAD:main
