@@ -1,0 +1,3 @@
+axis,max_eigenvalue_Q,lambda_max_P,decay_rate_per_s
+x,-0.45,5.30,0.085
+y,-0.71,5.28,0.134

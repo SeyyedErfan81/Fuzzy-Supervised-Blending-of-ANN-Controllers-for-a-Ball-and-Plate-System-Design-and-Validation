@@ -1,0 +1,948 @@
+\documentclass[final,5p,times,twocolumn]{elsarticle}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,array,longtable,setspace,microtype}
+\usepackage[labelfont=bf,font=small,labelsep=period,justification=justified,singlelinecheck=false]{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setstretch{1.0}
+\raggedbottom
+\setlength{\parskip}{3pt}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\captionsetup[table]{skip=4pt}
+\hypersetup{pdftitle={Fuzzy-Supervised Blending of ANN-Based Controllers for a Ball-and-Plate System},pdfauthor={A. Hajibeygi, S. E. Hosseini, E. Vafa}}
+\myfooter[L]{}
+\begin{document}
+\begin{frontmatter}
+\title{\textbf{Design and Experimental Validation of Fuzzy-Supervised Blending of ANN-Based Controllers for a Ball-and-Plate System}}
+\author[addr1]{Amir Hajibeygi}
+\author[addr2]{Seyyed Erfan Hosseini}
+\author[addr1]{Ehsan Vafa\corref{cor1}}
+\cortext[cor1]{Corresponding author}
+\ead{e.vafa@sharif.edu}
+\address[addr1]{Department of Chemical and Petroleum Engineering, Sharif University of Technology, Tehran 1458889694, Iran}
+\address[addr2]{Department of Aerospace Engineering, Sharif University of Technology, Tehran 1458889694, Iran}
+\begin{abstract}
+\noindent The ball-and-plate system is a standard test bed for the control of nonlinear, unstable, and underactuated systems. It is relevant to precise positioning and balancing tasks, which also involve nonlinear dynamics, limited actuation, and noisy measurements. However, no single controller is best in all operating conditions. Previous studies mostly improved or compared individual controllers. Therefore, a systematic coordination of controllers, validated on a physical device, is needed. In this study, the position of a ball is controlled by two servo actuators. Proportional--integral--derivative (PID), state-feedback (SF), and integral sliding-mode (ISMC) controllers are designed. Each controller is imitated by an artificial neural network (ANN), namely a multilayer perceptron (MLP), which is trained on recorded experimental data. The three networks are blended by a Mamdani fuzzy supervisor. The weights of the networks are adjusted according to the position error, speed, and acceleration of the ball. The blended controller is tested on the experimental device. The ball is kept on the plate during the whole test, and a lower position error is obtained than with any individual controller. The stability of the idealized model-based blend is also analyzed. It is concluded that fuzzy blending of ANN-based controllers is an effective approach for ball-and-plate stabilization.
+\end{abstract}
+\begin{keyword}
+ball-and-plate system \sep fuzzy supervisory control \sep ANN-based blended controller \sep integral sliding-mode control \sep state-feedback control \sep experimental validation
+\end{keyword}
+\end{frontmatter}
+
+\hypertarget{sec:intro}{%
+\section{Introduction}\label{sec:intro}}
+
+The ball-and-plate system is a standard test bed for control of nonlinear, unstable, and underactuated systems \cite{awtar,hauser}. It is the two-dimensional extension of the ball-and-beam problem. A ball is placed on a plate, and the plate is tilted about two orthogonal axes by two actuators. The position of the ball in the \(x\) and \(y\) directions is the controlled output. The velocities of the ball are not measured directly. They are estimated from the position signal. The open-loop dynamics are nonlinear. They are also unstable. Therefore, a continuous and fast corrective action is required to keep the ball on the plate.
+
+The importance of the problem is practical as well as academic. The same difficulties appear in precise positioning, object handling, and balancing tasks. A benchmark of this kind is needed to test whether a control strategy remains reliable when real sensing and actuation are used. For this purpose, the strategy must be validated on a physical device and not only in simulation \cite{awtar,bai2006}.
+
+Linear controllers have been applied first. Proportional--integral--derivative (PID) control and state-feedback (SF) control are simple and easy to tune \cite{zn,astrom,franklin}. They have been implemented on ball-and-plate devices in several studies \cite{knuplez,mochizuki,kassem}. However, these controllers are designed for a linearized model. Their performance is reduced by unmodeled forces, measurement noise, and actuator limits \cite{astrom,franklin}. Excessive integral gain can reduce damping, depending on plant and tuning \cite{astrom}.
+
+Sliding-mode control (SMC) was introduced to improve robustness \cite{utkinguldner,edwards}. Debono and Bugeja \cite{debono} compared SMC with linear state feedback on a ball-and-plate device. Bang and Lee \cite{bang} used a sliding-mode law with error integration and touch sensing. Morales et al.~\cite{morales} designed a sliding-mode controller from a reduced model. Naderolasli \cite{naderolasli} treated the limited field of view of the sensor, and Osama et al.~\cite{osama} proposed a continuous full-order sliding-mode law. These studies improved robustness. However, each of them is based on one control law. The strengths of other laws are not used. In addition, the switching term of an SMC law makes the command sensitive to noise \cite{utkinguldner,slotine}. Therefore, a law that is robust in one operating condition can be less suitable in another condition.
+
+Intelligent control has been used to overcome such limits. Neural networks can approximate nonlinear control maps \cite{narendra90,hunt,lewis}. Fuzzy inference can combine expert knowledge with these maps \cite{zadeh,jang}. For such systems \cite{yuan}, Fan et al.~\cite{fan} proposed a hierarchical fuzzy controller, and Dong et al.~\cite{dong} tuned a PID controller with a fuzzy neural network. Both studies were evaluated by simulation. Neither of them combined several complete controllers, and neither of them was verified under the noise and delay of a real device. Neural networks have been used to represent or approximate controllers, reducing online computation \cite{parisini,karg,hertneck}. These studies consider individual control laws; imitation was not used for blending.
+
+Related approaches include gain scheduling \cite{rugh}, fuzzy gain scheduling \cite{zhao}, Takagi--Sugeno control \cite{takagi,tanaka}, multiple-model control \cite{narendra97,murray}, and logic-based switching \cite{hespanha}. Mixtures of experts offer a related idea \cite{jacobs}. Common Lyapunov functions can analyze varying or switching dynamics \cite{shorten}. In the studies reviewed here, direct blending of the controller structures considered with such analysis and experiments was not identified.
+
+Prior studies include experimental fuzzy control. Here, we examine the direct blending of the selected controller structures, together with a conditional stability analysis and experimental comparisons.
+
+To address these gaps, a fuzzy-supervised blend of three ANN-based controllers is developed and tested in this study. The PID, SF, and integral sliding-mode control (ISMC) laws are designed first. Each of them is then represented by an artificial neural network (ANN), namely a multilayer perceptron (MLP). The commands of the three networks are combined by a fuzzy supervisor. In contrast to the gain-scheduling and multiple-model studies cited above, the combined controllers have different structures, and they are blended directly through their commands. The blending rules are derived from experiments that show where each controller performs better and why. The PID controller is retained, although it is the weakest alone, because of its integral action. All three controllers remain active at all times, and only their weights change. The stability of the idealized model-based blend is certified by a common quadratic Lyapunov function for every admissible time-varying weight signal. Finally, the blend is validated on the experimental device. It keeps the ball on the plate for the whole test and gives a lower position error than each individual controller and each individual network.
+
+\hypertarget{sec:method}{%
+\section{Methodology Framework}\label{sec:method}}
+
+The research was carried out in the steps listed below. The output of each step is given in brackets.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  The experimental device was assembled, and its sensing and actuation chain was defined (device with measurement and actuation).
+\item
+  The kinematics and dynamics of the device were modeled and compared with an open-loop test (validated model).
+\item
+  The PID, SF, and ISMC controllers were designed on the linear model (three baseline controllers).
+\item
+  The baseline controllers were tested for nine initial conditions (residence times and the regimes of each controller).
+\item
+  The closed-loop data of the baseline controllers were recorded, curated, and used to train one MLP per controller (three MLP controllers).
+\item
+  The fuzzy supervisor was designed from the baseline results (blended controller).
+\item
+  The stability of the idealized model-based blend was analyzed (stability certificate).
+\item
+  The blended controller was tested on the device and compared with all other controllers (position-error statistics).
+\end{enumerate}
+
+\hypertarget{sec:apparatus}{%
+\section{Experimental Device}\label{sec:apparatus}}
+
+\hypertarget{sec:mech}{%
+\subsection{Components and signals}\label{sec:mech}}
+
+The experimental device consists of a plate, two servo motors, a resistive touchscreen, and an Arduino board (Fig.~\ref{fig:rig}). The servo motors tilt the plate about two orthogonal axes. The touchscreen measures the position of the ball. The Arduino reads the touchscreen and drives the servo motors. A computer records the data and calculates the weights of the supervisor.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.65\linewidth]{figs_pdf/Fig_02.pdf}
+\caption{Photograph of the experimental device. (1) Plate and resistive touchscreen; (2) steel ball; (3) touchscreen cable; (4) central support; (5, 7) servo motors; (6, 8) linkage arms; (9) base; (10) Arduino; (11) wiring; (12) power supply.}\label{fig:rig}
+\end{figure}
+
+The velocity of the ball is estimated from the successive position readings. All controllers use the same measurement and actuation chain.
+
+\hypertarget{sec:arch}{%
+\subsection{Control architecture}\label{sec:arch}}
+
+The control system is organized in three layers (Fig.~\ref{fig:arch}). The lowest layer is the experimental device. It contains the ball, the plate, the servo motors, and the touchscreen, which is the position sensor. The second layer is the regulatory layer, which runs on the Arduino. It estimates the velocity, evaluates the three MLP controllers in parallel, and forms the weighted command. The upper layer is the supervisory layer, which runs on the computer. It calculates the weights of the controllers by fuzzy inference.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{figs_pdf/Fig_03.pdf}
+\caption{Three-layer architecture. The vertical arrows show the exchange of information between the layers. The horizontal arrows show the exchange between the blocks of one layer.}\label{fig:arch}
+\end{figure}
+
+Information flows in two directions. In the vertical direction, the measured position goes up from the sensor to the regulatory layer. The estimated state goes up to the supervisory layer. The weights come down from the supervisory layer, and the servo commands come down to the actuators. In the horizontal direction, the blocks of each layer exchange signals with each other. For example, the signal processing block feeds the three MLP controllers, and these feed the weighted sum.
+
+\hypertarget{sec:model}{%
+\section{Mathematical Model}\label{sec:model}}
+
+\hypertarget{sec:kin}{%
+\subsection{Kinematics}\label{sec:kin}}
+
+The servo arm has the length \(r=15\) mm. The plate lengths are \(L_x=235\) mm and \(L_y=145\) mm. Two links tilt the plate about the central pivot (Fig.~\ref{fig:kin}). Each link is connected to a servo arm and to the middle of a plate edge. A servo rotation \(u\) lifts the end of the link by \(r\sin u\). The tilt angles \(\alpha\) and \(\beta\) are the angles between the \(x\)- and \(y\)-axes of the plate and the horizontal plane. They determine the ball motion along \(x\) and along \(y\). The link of the \(x\)-axis acts at the distance \(L_x/2\) from the pivot, and it lifts the plate edge by \((L_x/2)\sin\alpha\). Equating this lift with \(r\sin u_1\) gives the first of the following equations. The same argument for the \(y\)-axis gives the second,
+
+\begin{equation}\label{eq:tiltx}
+\sin\alpha=\frac{2r}{L_x}\sin u_1,
+\end{equation}
+
+\begin{equation}\label{eq:tilty}
+\sin\beta=\frac{2r}{L_y}\sin u_2.
+\end{equation}
+
+The angular rates of the plate follow by differentiating Eqs.~\eqref{eq:tiltx} and \eqref{eq:tilty} with respect to time,
+
+\begin{equation}\label{eq:ratex}
+\dot\alpha=\frac{2r\,\dot u_1\cos u_1}{L_x\cos\alpha},
+\end{equation}
+
+\begin{equation}\label{eq:ratey}
+\dot\beta=\frac{2r\,\dot u_2\cos u_2}{L_y\cos\beta}.
+\end{equation}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.97\linewidth]{figs_pdf/Fig_04.pdf}
+\caption{Geometry of the experimental device (schematic; the angles and the arm length are enlarged for clarity). (a) Three-dimensional view of the rectangular plate of lengths \(L_x\) and \(L_y\). (b), (c) Side views in the \(xz\)- and \(yz\)-planes. A servo arm of length \(r\), turned by the angle \(u_1\) (\(u_2\)), lifts the end of a link by \(r\sin u_1\) (\(r\sin u_2\)). The link lifts the plate edge at the distance \(L_x/2\) (\(L_y/2\)) from the pivot. The angles \(\alpha\) and \(\beta\) are measured between the plate axes and the horizontal.}\label{fig:kin}
+\end{figure}
+
+\hypertarget{sec:ball}{%
+\subsection{Ball dynamics}\label{sec:ball}}
+
+The ball slips on the plate, and the friction between them is small. Therefore, the friction force is not included in the model. The ball is treated as a mass that moves on the tilted and rotating plate. This assumption is supported by the open-loop comparison of Section~\ref{sec:valid}. The motion of the ball at the position \((x,y)\) follows from the kinematics of a rotating frame \cite{goldstein}. It is described by (derivation in Appendix~\ref{sec:appA})
+
+\begin{equation}\label{eq:ballx}
+\ddot x=x\dot\alpha^{2}+y\dot\alpha\dot\beta+g\sin\alpha,
+\end{equation}
+
+\begin{equation}\label{eq:bally}
+\ddot y=y\dot\beta^{2}+x\dot\alpha\dot\beta+g\sin\beta,
+\end{equation}
+
+where \(g=9.81\) m/sec\(^2\). The angles \(\alpha\) and \(\beta\) are positive when the plate is lowered on the positive side of the \(x\)- and \(y\)-axis.
+
+\hypertarget{sec:lin}{%
+\subsection{Linear design model}\label{sec:lin}}
+
+The products of the plate angular rates and the ball position are small. They are neglected in the design model. With the normalized command \(v=\sin u\) of the servo angle \(u\) and small tilt angles, the dynamics of each axis become
+
+\begin{equation}\label{eq:linx}
+\ddot x=\kappa K_x v_x,
+\end{equation}
+
+\begin{equation}\label{eq:liny}
+\ddot y=\kappa K_y v_y.
+\end{equation}
+
+The gains \(K_x\) and \(K_y\) are the design gains. They follow from Eq.~\eqref{eq:tiltx}, Eq.~\eqref{eq:tilty}, and the factor 5/7 of Appendix~\ref{sec:appA},
+
+\begin{equation}\label{eq:Kx}
+K_x=\frac{10\,g\,r}{7L_x},
+\end{equation}
+
+\begin{equation}\label{eq:Ky}
+K_y=\frac{10\,g\,r}{7L_y}.
+\end{equation}
+
+The design gains assume that the ball rolls without slipping. This gives the factor 5/7 in the ball acceleration. If the ball slips and the friction is small, the factor is 1. The acceleration is then 7/5 = 1.4 times larger. The real motion lies between the two cases, because the slip and the small friction are uncertain. Therefore, the actual gain is \(\kappa K\), with \(\kappa=1\) for the design case and \(\kappa=1.4\) for pure slip. The range is \(\kappa\in[1,1.4]\). Appendix~\ref{sec:appA} derives the two numbers.
+
+Each axis is a double integrator. With the position error \(e=x-x_d\) and a bounded disturbance \(d\) that represents unmodeled dynamics and external perturbations, the state equation of one axis is
+
+\begin{equation}\label{eq:state}
+\frac{d}{dt}\begin{bmatrix}e\\\dot e\end{bmatrix}=\begin{bmatrix}0&1\\0&0\end{bmatrix}\begin{bmatrix}e\\\dot e\end{bmatrix}+\begin{bmatrix}0\\\kappa K\end{bmatrix}v+\begin{bmatrix}0\\1\end{bmatrix}d.
+\end{equation}
+
+\hypertarget{sec:valid}{%
+\subsection{Open-loop validation}\label{sec:valid}}
+
+The model was compared with the device in an open-loop test. The ball was released from one corner of the plate. Both servo motors were set to the same angle, in the mathematical model and in the real device. The motion of the ball on the plate was then observed. Fig.~\ref{fig:valid} shows that the simulated and the measured trajectories agree well.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.68\linewidth]{figs_pdf/Fig_05.pdf}
+\caption{Open-loop trajectory of the ball released from a corner of the plate with both servo motors at the same angle: model (dashed) and experimental device (solid), in plate coordinates.}\label{fig:valid}
+\end{figure}
+
+\hypertarget{sec:ctrl}{%
+\section{Design of the Individual Controllers}\label{sec:ctrl}}
+
+Three controllers were designed. Each controller uses the position error \(e\) and its estimated rate \(\dot e\) to produce the normalized command \(v\).
+
+\hypertarget{sec:pid}{%
+\subsection{PID controller}\label{sec:pid}}
+
+The PID controller is a standard law \cite{astrom}. Its command is calculated from the position error, its rate, and the accumulated error \(\eta\),
+
+\begin{equation}\label{eq:pid}
+v_{\mathrm{PID}}=-\left(K_p e+K_i\eta+K_d\dot e\right),
+\end{equation}
+
+\begin{equation}\label{eq:eta}
+\dot\eta=e.
+\end{equation}
+
+The initial gains were obtained by the Ziegler--Nichols rules \cite{zn}. They were then refined on the device by trial and error. Integral action can remove constant offsets in a stable loop; excessive gain may reduce damping \cite{astrom}.
+
+\hypertarget{sec:sf}{%
+\subsection{State feedback by pole placement}\label{sec:sf}}
+
+The state-feedback law is \(v_{\mathrm{SF}}=-k_1e-k_2\dot e\). Its two closed-loop poles are placed at the same location \(-P\). For the model \(\ddot e=Kv\), the characteristic polynomial is \(s^2+Kk_2s+Kk_1\) \cite{franklin}. Equating it with \((s+P)^2\) gives the gains
+
+\begin{equation}\label{eq:k1}
+k_1=\frac{P^2}{K},
+\end{equation}
+
+\begin{equation}\label{eq:k2}
+k_2=\frac{2P}{K}.
+\end{equation}
+
+The response of this law is smooth and critically damped \cite{franklin}.
+
+\hypertarget{sec:ismc}{%
+\subsection{Integral sliding-mode control}\label{sec:ismc}}
+
+The integral sliding-mode controller (ISMC) was proposed by Utkin and Shi \cite{utkinshi}. It is based on variable-structure control \cite{utkin77}. The initialization gives \(s(0)=0\) \cite{utkinshi}; smoothing allows deviations under disturbance. The nominal command is \(v_0=-k_1e-k_2\dot e\). As in SF, its gains are obtained by pole placement with a double pole at \(-P_i\), giving \(k_1=P_i^2/K\) and \(k_2=2P_i/K\). The sliding variable is
+
+\begin{equation}\label{eq:sliding}
+s=\dot e+\lambda e-z,
+\end{equation}
+
+where \(\lambda>0\) and the integral state \(z\) follows
+
+\begin{equation}\label{eq:zdot}
+\dot z=\lambda\dot e+Kv_0,\qquad z(0)=\dot e(0)+\lambda e(0).
+\end{equation}
+
+A smooth switching term is added to the nominal command,
+
+\begin{equation}\label{eq:ismc}
+v_{\mathrm{ISMC}}=v_0-\rho\tanh(\gamma s).
+\end{equation}
+
+The hyperbolic tangent replaces the signum function. It reduces the chattering of the command \cite{slotine}. For the nominal model, \(|d|<K\rho\) gives bounded \(s\). Rejection requires stability and actuator authority \cite{utkinguldner,edwards}. The state-feedback law, in contrast, leaves a steady-state error under a constant disturbance \cite{franklin}.
+
+\hypertarget{sec:baseline}{%
+\section{Baseline Evaluation of the Individual Controllers}\label{sec:baseline}}
+
+\hypertarget{sec:release}{%
+\subsection{Initial conditions and evaluation criterion}\label{sec:release}}
+
+The three controllers were tested for nine initial conditions. In five tests, the ball was placed at rest at the right (R), left (L), top (T), and bottom (B) of the plate and near the centre (NC). In three tests, the ball was released with an initial velocity from the right (R*), the left (L*), and the centre (C*). In the last test (Dist), the ball was released at rest and an external disturbance was applied. Each test lasted at most 60 sec, which is the maximum run time chosen for the experiments. A test ended earlier only if the ball left the plate. The time that the ball stayed on the plate is called the residence time.
+
+\hypertarget{sec:baseres}{%
+\subsection{Results}\label{sec:baseres}}
+
+The residence times of the three controllers are shown in Fig.~\ref{fig:resid} for all initial conditions.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{figs_pdf/Fig_07.pdf}
+\caption{Residence time of PID, SF, and ISMC for the nine initial conditions. R, L, T, B, NC: ball at rest at the right, left, top, bottom, and near the centre; R*, L*, C*: ball released with an initial velocity from the right, left, and centre; Dist: ball at rest with an applied disturbance. The dashed line marks the 60 sec test duration.}\label{fig:resid}
+\end{figure}
+
+The mean residence times were 23.0 sec for PID, 38.3 sec for SF, and 48.8 sec for ISMC. ISMC had the longest residence time in six conditions and completed the 60 sec test in five conditions. PID had the shortest residence time in seven conditions.
+
+\hypertarget{sec:mlp}{%
+\section{ANN-Based Controllers: Multilayer Perceptrons}\label{sec:mlp}}
+
+\hypertarget{sec:mlpmot}{%
+\subsection{Motivation for network-based surrogates}\label{sec:mlpmot}}
+
+The three baseline controllers have different structures. PID has an integral state. ISMC has a switching term and an integral state. SF is a static linear law. A neural network replaces each of them by a surrogate, which is a static map from the state to the command. Four reasons motivate this step.
+
+First, the three controllers are represented in one common form. Their commands can then be blended directly, without handling their internal states.
+
+Second, the network is a smooth function of the state. Therefore, the high-frequency switching and noise-driven activity of the original law is attenuated. The results of Section~\ref{sec:closed} confirm this effect for ISMC.
+
+Third, the network is trained on closed-loop data of the real device. Therefore, effects that are not in the model, such as friction, delay, and sensor noise, are included in the data. A similar data-driven approach was used for learning controllers from demonstrations \cite{pomerleau,ross}.
+
+Fourth, the evaluation of a small network needs a fixed and small number of operations. This is suitable for a microcontroller. The same property has motivated the neural approximation of computationally heavy controllers \cite{parisini,karg}.
+
+\hypertarget{sec:data}{%
+\subsection{Data logging and curation}\label{sec:data}}
+
+Each controller was run in closed-loop trials on the device. The time, the position \((x,y)\), the velocity \((\dot x,\dot y)\), and the servo angles \((u_x,u_y)\) were logged at each sample. The signals were filtered to remove the noise. This prevents irrational actions of the networks, which would otherwise learn them from the training data. Outliers and the samples immediately before the loss of the ball were also removed. One network was trained for each controller. The input of the network is the state \(\boldsymbol\xi=(x,y,\dot x,\dot y)\) scaled to zero mean and unit variance. The output is the pair of servo angles.
+
+\hypertarget{sec:net}{%
+\subsection{Network structure and training}\label{sec:net}}
+
+The same network structure was used for all controllers (Fig.~\ref{fig:mlp}). Let \(\mathbf z\) be the scaled state. The network has two hidden layers,
+
+\begin{equation}\label{eq:h1}
+\mathbf h_1=\phi(W_1\mathbf z+\mathbf b_1),
+\end{equation}
+
+\begin{equation}\label{eq:h2}
+\mathbf h_2=\phi(W_2\mathbf h_1+\mathbf b_2),
+\end{equation}
+
+\begin{equation}\label{eq:uhat}
+\widehat{\mathbf u}=W_3\mathbf h_2+\mathbf b_3,
+\end{equation}
+
+where \(\phi(a)=\max(0,a)\) is the rectified linear unit \cite{nair,goodfellow}. Sufficiently large networks approximate continuous maps on compact sets \cite{hornik,leshno}. The weights are found by minimizing the mean squared error with the Adam optimizer \cite{kingma},
+
+\begin{equation}\label{eq:loss}
+\mathcal L(\theta)=\frac1N\sum_{k=1}^{N}\lVert\mathbf u_k-\widehat{\mathbf u}_k\rVert^2.
+\end{equation}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.7\linewidth]{figs_pdf/Fig_08.pdf}
+\caption{MLP controller structure: four inputs (position and velocity of the ball), two hidden layers with 16 ReLU units each, and two linear outputs (servo angles).}\label{fig:mlp}
+\end{figure}
+
+The network has the size 4--16--16--2. The training and validation losses decreased for all three networks (Fig.~\ref{fig:loss}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.4\linewidth]{figs_pdf/Fig_09.pdf}
+\caption{Training and validation loss (mean squared error, logarithmic scale) of the MLP controllers: top: PID; middle: state feedback; bottom: ISMC.}\label{fig:loss}
+\end{figure}
+
+\hypertarget{sec:closed}{%
+\subsection{Closed-loop evaluation of the MLP controllers}\label{sec:closed}}
+
+Each network was run in closed loop on the experimental device. The trajectories are shown in Fig.~\ref{fig:traj}.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\linewidth]{figs_pdf/Fig_14.pdf}
+\caption{Ball trajectories on the plate (coordinates in mm; dashed rectangle: plate outline). (a) Original controllers (left column). (b) Their MLP versions (right column). The markers are logged samples coloured by speed. Residence times: PID 8 sec, PID-MLP 45 sec, SF 60 sec, SF-MLP 60 sec, ISMC 60 sec, ISMC-MLP 60 sec.}\label{fig:traj}
+\end{figure}
+
+The ball was lost after 8 sec with PID and after 45 sec with PID-MLP. The other four controllers completed the 60 sec test. The ISMC-MLP kept the ball in a smaller region than ISMC.
+
+The position RMSE (Table~\ref{tab:stats}) of PID-MLP and ISMC-MLP was lower than that of PID and ISMC. The RMSE of SF-MLP was similar to that of SF. The ISMC-MLP gave the lowest RMSE of the individual controllers (27.3 mm against 38.4 mm for ISMC). A possible reason is that the network is a smooth regression of the recorded commands. It attenuates the high-frequency part of the switching term, while it keeps the corrective structure of the ISMC law.
+
+\begin{table*}[t]\centering\footnotesize
+\caption{Position-error statistics of the seven runs (mm). RMSE (all): whole record; RMSE (5 sec): after the first 5 sec; \(\Pi_{20}\), \(\Pi_{30}\): share of the time within 20 and 30 mm of the target (\%).}\label{tab:stats}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Run} & \textbf{\(T_{\mathrm{res}}\) (sec)} & \textbf{RMSE (all)} & \textbf{RMSE (5 sec)} & \textbf{Median} & \textbf{95th pct.} & \textbf{\(\Pi_{20}\)} & \textbf{\(\Pi_{30}\)} \\
+\midrule
+PID & 8 & 33.9 & 44.8\(^\dagger\) & 27.6 & 58.5 & 41.6 & 53.2 \\
+PID-MLP & 45 & 28.4 & 28.7 & 20.9 & 53.5 & 48.0 & 69.2 \\
+State feedback & 60 & 36.0 & 36.6 & 27.3 & 66.3 & 34.9 & 54.6 \\
+SF-MLP & 60 & 34.9 & 35.7 & 29.8 & 61.4 & 24.0 & 50.3 \\
+ISMC & 60 & 37.3 & 38.4 & 30.8 & 64.4 & 26.1 & 48.2 \\
+ISMC-MLP & 60 & 26.6 & 27.3 & 22.2 & 46.8 & 41.9 & 72.0 \\
+\textbf{Fuzzy blend} & \textbf{60} & \textbf{15.3} & \textbf{11.5} & \textbf{7.7} & \textbf{23.5} & \textbf{92.8} & \textbf{96.5} \\
+\bottomrule
+\end{tabular}
+\par\raggedright\footnotesize $^\dagger$The PID run lasted 8 sec.
+\end{table*}
+
+\hypertarget{sec:fuzzy}{%
+\section{Fuzzy Supervisor and the Blended Controller}\label{sec:fuzzy}}
+
+The experiments of Section~\ref{sec:baseline} and Section~\ref{sec:closed} show that the best controller depends on the operating condition. This section explains the reason for blending, the combined control law, and the design of the fuzzy supervisor. The supervisor characterizes the operating condition by three features of the ball motion: its distance from the target (\(E\)), its speed (\(V\)), and the magnitude of its acceleration (\(D\)). It converts them into the weights of the three controllers. The supervisor architecture is shown in Fig.~\ref{fig:fuzzyarch}.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{figs_pdf/Fig_16.pdf}
+\caption{Architecture of the fuzzy supervisor. The computer calculates the weights from the state sent by the Arduino. The Arduino evaluates the three MLP controllers and forms the weighted sum.}\label{fig:fuzzyarch}
+\end{figure}
+
+\hypertarget{sec:rationale}{%
+\subsection{Rationale for Blending}\label{sec:rationale}}
+
+Three observations motivate the blend.
+
+First, the controllers are strong in different conditions. ISMC is the most robust for large initial errors and applied disturbances. It had the longest residence time in six of nine conditions. SF is smooth and well damped. The PID-MLP gave the best results close to the target. Its median error was the smallest (20.9 mm), and its time within 20 mm was the largest (48.0 \%) among the individual runs.
+
+Second, the operating condition can be observed online. It is characterized by the distance of the ball from the target, the speed of the ball, and its acceleration. Therefore, the authority can be moved among the controllers while the ball moves.
+
+Third, the PID controller is the weakest alone, but it has a unique property. It is the only controller with a dedicated error-integral channel. A constant disturbance, such as a small leveling error of the plate or a servo offset, acts as a constant acceleration. SF leaves a steady-state offset under this disturbance \cite{franklin}. Nominal ISMC can reject \(|d|<K\rho\) if stable and unsaturated \cite{utkinguldner,edwards}; PID offset removal also needs stability and actuator authority \cite{astrom}. Therefore, PID is retained for its integral action and not for its transient performance.
+
+All three controllers are active at all times. Their shares change continuously with the operating condition. The PID share is small, but it never becomes zero. Therefore, the integral channel is always present.
+
+\hypertarget{sec:law}{%
+\subsection{Combined control law}\label{sec:law}}
+
+Let \(\widehat v_{\mathrm{PID}}\), \(\widehat v_{\mathrm{SF}}\), and \(\widehat v_{\mathrm{ISMC}}\) be the normalized commands of the three MLP controllers for one axis. The combined command is their weighted average,
+
+\begin{equation}\label{eq:blend}
+v=\operatorname{sat}\!\left(w_p\widehat v_{\mathrm{PID}}+w_s\widehat v_{\mathrm{SF}}+w_i\widehat v_{\mathrm{ISMC}}\right).
+\end{equation}
+
+The weights are nonnegative and their sum is one,
+
+\begin{equation}\label{eq:wsum}
+w_p+w_s+w_i=1,\qquad w_p,w_s,w_i\ge0.
+\end{equation}
+
+Therefore, the weighted average cannot be larger than the largest command, and the saturation keeps the final command in the admissible range. Gaussian membership and min--max inference are continuous; centroid outputs and normalized weights are continuous where their denominators are nonzero \cite{passino,lee90}. Thus, blending does not increase the weighted mean squared command error \cite{krogh}; the closed-loop benefit is assessed experimentally.
+
+For the model-based laws, SF and ISMC share the nominal feedback \(v_0\). The blended law is then
+
+\begin{equation}\label{eq:explicit}
+v=-\left[a(w)\,e+b(w)\,\dot e+c(w)\,\eta\right]-w_i\,\rho\tanh(\gamma s),
+\end{equation}
+
+with the effective stiffness, damping, and integral gains
+
+\begin{equation}\label{eq:a}
+a=w_pK_p+w_s\frac{P_s^2}{K}+w_i\frac{P_i^2}{K},
+\end{equation}
+
+\begin{equation}\label{eq:b}
+b=w_pK_d+w_s\frac{2P_s}{K}+w_i\frac{2P_i}{K},
+\end{equation}
+
+\begin{equation}\label{eq:c}
+c=w_pK_i,
+\end{equation}
+
+where \(P_s\) and \(P_i\) are the pole locations of SF and ISMC. Eqs.~\eqref{eq:a}--\eqref{eq:c} follow from inserting Eqs.~\eqref{eq:pid}, \eqref{eq:k1}, and \eqref{eq:k2} into Eq.~\eqref{eq:blend} and collecting the terms of \(e\), \(\dot e\), and \(\eta\). This explicit form is used in the stability analysis of Section~\ref{sec:analysis}.
+
+\hypertarget{sec:inputs}{%
+\subsection{Fuzzy inputs}\label{sec:inputs}}
+
+Three inputs characterize the operating condition. The input \(E\) is the distance of the ball from the target. The input \(V\) is the speed of the ball. The input \(D\) is the magnitude of the acceleration of the ball. A large value of \(D\) indicates that forces other than the commanded plate tilt act on the ball, such as disturbances and noise. Each input is divided by a reference value (\(R_{\max}\), \(V_{\max}\), \(A_{\max}\)) and limited to the range \([0,1]\),
+
+\begin{equation}\label{eq:Ein}
+E=\min\!\left(1,\frac{\lVert p\rVert}{R_{\max}}\right),
+\end{equation}
+
+\begin{equation}\label{eq:Vin}
+V=\min\!\left(1,\frac{\lVert\dot p\rVert}{V_{\max}}\right),
+\end{equation}
+
+\begin{equation}\label{eq:Din}
+D=\min\!\left(1,\frac{a}{A_{\max}}\right).
+\end{equation}
+
+Here \(\lVert p\rVert\) is the distance from the target, \(\lVert\dot p\rVert\) is the speed, and \(a\) is the magnitude of the acceleration of the ball. Both are estimated from the measured position.
+
+Fig.~\ref{fig:inputs} shows the three inputs during the 60 sec test of the blended controller. At the start, \(E\) has its maximum value of 1, because the ball is released at the plate edge. Then \(E\) decreases quickly and stays below about 0.2. The speed \(V\) is low for most of the time, with short peaks. The input \(D\) has the largest values among the three inputs, between about 0.4 and 1.0. This is caused by the continuous small corrections of the plate and by the noise in the position signal.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{figs_pdf/Fig_17.pdf}
+\caption{Fuzzy inputs recorded in the 60 sec test of the blended controller: normalized distance from the target \(E\), normalized speed \(V\), and normalized acceleration \(D\).}\label{fig:inputs}
+\end{figure}
+
+\hypertarget{sec:rules}{%
+\subsection{Membership functions and rule base}\label{sec:rules}}
+
+Each input and each output is described by five Gaussian fuzzy sets \cite{passino}, which are labeled very low (VL), low (L), medium (M), high (H), and very high (VH). The membership function of the set \(j\) is
+
+\begin{equation}\label{eq:mf}
+\begin{aligned}
+\mu_j(z)&=\exp\!\left(-\frac{(z-c_j)^2}{2\sigma^2}\right),\\
+c_j&\in\{0,\,0.25,\,0.5,\,0.75,\,1\},\\
+&\text{and a common width }\sigma.
+\end{aligned}
+\end{equation}
+
+The sets are shown in Fig.~\ref{fig:mf}. They are smooth; the implemented quantization makes the weights change in discrete steps.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{figs_pdf/Fig_18.pdf}
+\caption{Gaussian membership functions of the five levels VL, L, M, H, and VH. They are used for the inputs \(E\), \(V\), \(D\) and for the three outputs.}\label{fig:mf}
+\end{figure}
+
+The rule base has 125 rules, one for each combination of the input levels. Each rule is an if--then statement. An example is: if the error is very high, the speed is very high, and the acceleration is very high, then the ISMC level is very high, the SF level is very low, and the PID level is very low.
+
+All rules follow one idea. The weights of the controllers are set by their performance in the running condition. The baseline experiments showed this performance. ISMC performs best when the ball is far from the target, moves fast, or accelerates strongly. Therefore, ISMC gets a high weight in these conditions. SF performs best when the ball is close to the target and moves slowly. Therefore, SF gets a high weight in these conditions. PID keeps a small weight in all conditions. A small weight is enough, because the integral action of PID removes the steady offsets that the other two controllers cannot remove. Therefore, PID is indispensable in the blend, although it is the weakest controller alone.
+
+Fig.~\ref{fig:rulebase} shows all 125 rules. Each row of the figure belongs to one controller: PID, SF, or ISMC. Each column belongs to one level of \(E\), from VL on the left to VH on the right. Each grid contains the rules for all combinations of \(V\) and \(D\). \(V\) is on the vertical axis and \(D\) is on the horizontal axis, both from VL to VH. Each cell is one rule. The label of the cell is the output level of the controller in this rule. The colour shows the same level. Dark colours mean low levels, and bright colours mean high levels.
+
+Three trends are visible. The ISMC row becomes brighter when \(E\), \(V\), and \(D\) increase. Therefore, ISMC leads for large errors and fast motion. The SF row is bright when \(E\), \(V\), and \(D\) are small. Therefore, SF leads near the target. The PID row is dark in almost all cells. Therefore, PID always has a small weight.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{figs_pdf/Fig_19.pdf}
+\caption{Rule base. Rows: PID, SF, and ISMC. Columns: levels of \(E\). In each grid, \(V\) is on the vertical axis and \(D\) is on the horizontal axis. The label and colour of a cell show the output level (VL to VH) of the controller.}\label{fig:rulebase}
+\end{figure}
+
+\hypertarget{sec:infer}{%
+\subsection{Inference, defuzzification, and weights}\label{sec:infer}}
+
+The supervisor uses the inference method of Mamdani \cite{mamdani}. The membership degrees of the three inputs are calculated for each rule. The smallest of the three degrees is the strength of the rule. The output set of the rule is cut at this strength. The cut sets of all rules are merged by taking their maximum. A single number is obtained from the merged set by the centroid (centre of gravity) method \cite{lee90,passino},
+
+\begin{equation}\label{eq:centroid}
+o_j=\frac{\int z\,\mu_{\mathrm{agg},j}(z)\,dz}{\int\mu_{\mathrm{agg},j}(z)\,dz},\qquad j\in\{\mathrm{PID},\mathrm{SF},\mathrm{ISMC}\}.
+\end{equation}
+
+The three outputs are divided by their sum, so that the weights are nonnegative and add up to one. These properties follow from the positive Gaussian sets, which make the merged set positive everywhere. The normalized inputs to the fuzzy supervisor are quantized with a step of 0.01. The supervisor was evaluated for all \(101^3=1{,}030{,}301\) possible quantized input combinations, and the convex hull of the resulting weight vectors was constructed. Therefore, all weight vectors generated under this quantization belong to the computed hull. The common Lyapunov inequalities were verified at its vertices for both endpoints of the gain interval. The values were \(w_p\in[0.104,0.211]\), \(w_s\in[0.179,0.633]\), and \(w_i\in[0.158,0.717]\). Therefore, every controller always keeps a nonzero share.
+
+The underlying fuzzy inference varies continuously with its inputs; quantization makes the implemented weights change in discrete steps. Increasing error and speed favor ISMC, particularly at high acceleration. SF dominates near the target. The PID share remains between about 0.10 and 0.21. This small share keeps the integral action active in every condition.
+
+\hypertarget{sec:analysis}{%
+\section{Stability Analysis of the Blended Loop}\label{sec:analysis}}
+
+Propositions B2 and B3 establish stability of the rigorous model-based blended controller. Proposition B4 extends this certificate to the ANN-based blend under bounded approximation errors and establishes practical stability and a sufficient condition for keeping the ball on the plate within a positively invariant operating region \cite{hertneck,khalil,sontag2008}. The proof is given in Appendix B. The experimental results complement the stability and safety analysis of the idealized plant. The linear model of Eq.~\eqref{eq:state}, which neglects sensing and computation delays and servo dynamics, is used with the unsaturated blended law of Eq.~\eqref{eq:explicit}. \textbf{Closed-loop equations.} The switching term and the disturbance are left out in this part. They are treated at the end of the section. For a constant position set point, the model of one axis is \(\ddot e=\kappa Kv\). The integral of the error is \(\dot\eta=e\). The blended law is \(v=-(ae+b\dot e+c\eta)\). Inserting the law into the model gives
+
+\begin{equation}\label{eq:closed}
+\ddot e=-\kappa K\left(c\,\eta+a\,e+b\,\dot e\right).
+\end{equation}
+
+The state of each axis is \(\mathbf z=(\eta,e,\dot e)\). Its three first-order equations are \(\dot\eta=e\), \(\frac{d}{dt}e=\dot e\), and Eq.~\eqref{eq:closed}. In matrix form, they are \(\dot{\mathbf z}=A(w,\kappa)\mathbf z\) with
+
+\begin{equation}\label{eq:Amat}
+A(w,\kappa)=\begin{bmatrix}0&1&0\\0&0&1\\-\kappa Kc(w)&-\kappa Ka(w)&-\kappa Kb(w)\end{bmatrix}.
+\end{equation}
+
+\textbf{Characteristic polynomial.} The poles of the loop are the eigenvalues of \(A\). They are the numbers \(s\) that satisfy \(\det(sI-A)=0\). The determinant is expanded along its first row,
+
+\begin{equation}\label{eq:det}
+\begin{aligned}
+\det(sI-A)&=\det\begin{bmatrix}s&-1&0\\0&s&-1\\\kappa Kc&\kappa Ka&s+\kappa Kb\end{bmatrix}\\
+&=s^3+\kappa Kb\,s^2+\kappa Ka\,s+\kappa Kc.
+\end{aligned}
+\end{equation}
+
+For constant weights and \(\kappa=1\), the characteristic polynomial is
+
+\begin{equation}\label{eq:charpoly}
+s^3+Kb\,s^2+Ka\,s+Kc.
+\end{equation}
+
+\textbf{Routh--Hurwitz test.} The polynomial \(s^3+a_2s^2+a_1s+a_0\) has all its roots in the left half-plane if and only if the three Hurwitz determinants are positive \cite{franklin,khalil},
+
+\begin{equation}\label{eq:hurwitz}
+\Delta_1=a_2,\qquad\Delta_2=a_2a_1-a_0,\qquad\Delta_3=a_0\Delta_2.
+\end{equation}
+
+For Eq.~\eqref{eq:charpoly}, \(a_2=Kb\), \(a_1=Ka\), and \(a_0=Kc\). The coefficient \(b\) is positive, because all weights and gains in Eq.~\eqref{eq:b} are nonnegative. Therefore, the loop is asymptotically stable if and only if \(c>0\) and \(Kab>c\). The integral weight \(c=w_pK_i\) is positive because \(w_p\ge0.104\). The second condition holds with a wide margin for all weights reachable by the rule base (Appendix~\ref{sec:appB}).
+
+\textbf{Calculation of the poles.} The poles in Table~\ref{tab:poles} were calculated in four steps. First, the weights are inserted into Eqs.~\eqref{eq:a}--\eqref{eq:c}. This gives \(a\), \(b\), and \(c\). Second, they give the coefficients of Eq.~\eqref{eq:charpoly}. Third, the three roots of the cubic polynomial are calculated numerically. This is the same as calculating the eigenvalues of \(A\). Fourth, for a complex pair \(-\sigma\pm j\omega\), the damping ratio is \cite{franklin}
+
+\begin{equation}\label{eq:zeta}
+\zeta=\frac{\sigma}{\sqrt{\sigma^2+\omega^2}}.
+\end{equation}
+
+As an example, the mean weights of the run give, for the \(x\)-axis, the rounded polynomial \(s^3+3.63s^2+3.67s+1.00\). Its roots are \(-2.12\), \(-1.07\), and \(-0.44\). All are real and negative. The Hurwitz test also holds, because \(3.63\times3.67-1.00=12.3>0\). The poles are plotted in Fig.~\ref{fig:poles}.
+
+Table~\ref{tab:poles} gives the poles at representative weights.
+
+\begin{table*}[t]\centering\small
+\caption{Closed-loop poles (constant weights, \(\kappa=1\)) of the blended loop at representative weights \(w=(w_p,w_s,w_i)\) and of the stand-alone PID loop.}\label{tab:poles}
+\begin{tabular}{lll}
+\toprule
+\textbf{Loop / weights \(w\)} & \textbf{Poles, \(x\)-axis (1/sec)} & \textbf{Poles, \(y\)-axis (1/sec)} \\
+\midrule
+PID alone & \(-2.27;\ -0.43\pm1.60j\) (\(\zeta=0.26\)) & \(-3.76;\ -0.65\pm1.51j\) (\(\zeta=0.40\)) \\
+\((0.16,\,0.57,\,0.27)\) (mean in the run) & \(-2.12;\ -1.07;\ -0.44\) & \(-2.58;\ -0.68\pm0.41j\) (\(\zeta=0.86\)) \\
+\((0.104,\,0.409,\,0.487)\) & \(-2.11;\ -1.42;\ -0.22\) & \(-2.48;\ -1.07;\ -0.40\) \\
+\((0.104,\,0.179,\,0.717)\) & \(-2.14;\ -1.49;\ -0.20\) & \(-2.53;\ -1.15;\ -0.36\) \\
+\((0.208,\,0.608,\,0.185)\) & \(-2.14;\ -0.72\pm0.30j\) (\(\zeta=0.92\)) & \(-2.67;\ -0.66\pm0.60j\) (\(\zeta=0.74\)) \\
+\((0.104,\,0.601,\,0.294)\) & \(-2.08;\ -1.35;\ -0.23\) & \(-2.44;\ -0.99;\ -0.44\) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{figs_pdf/Fig_21.pdf}
+\caption{(a) Region of the reachable controller weights in the \((w_{\mathrm{PID}},w_{\mathrm{SF}})\) plane (polygon: convex hull of the weights reached by the rule base; star: mean weights observed in the experiment). (b) Closed-loop poles on the \(x\)-axis for the stand-alone PID loop, and for the blend at the vertices of the hull and at the mean weights.}\label{fig:poles}
+\end{figure}
+
+In Fig.~\ref{fig:poles}(a), the reachable weights are bounded, and the PID share is restricted to \([0.10,0.21]\). This share is small, but it keeps \(c>0\), and therefore the integral action. In Fig.~\ref{fig:poles}(b), the poorly damped PID poles at \(-0.43\pm1.60j\) are replaced by real or better-damped poles of the blend. The damping ratios of the complex pairs are between 0.74 and 0.92. Therefore, the blend is better damped than the PID loop.
+
+In practice, the weights vary with time. The stability for every time-varying weight signal is therefore needed. It is obtained with a common quadratic Lyapunov function \cite{boyd,shorten,liberzon}. A common positive definite matrix \(P\) was found for each axis. The quadratic function \(V=\mathbf z^{\top}P\mathbf z\) decreases along the motion if \(\dot V=\mathbf z^{\top}(A^{\top}P+PA)\mathbf z<0\). Therefore, the matrix \(A^{\top}P+PA\) must be negative definite. This is the Lyapunov inequality. The matrix satisfies it at all vertices of the convex hull of the reachable weights and at both limits of \(\kappa\). The inequality is affine in \(w\) for a fixed \(\kappa\), and affine in \(\kappa\) for a fixed \(w\). Therefore, it then holds for all weights in the hull and for all \(\kappa\in[1,1.4]\). Therefore, the origin is exponentially stable for every admissible weight signal and for plant gains up to 1.4 times the design gain. The vertices, the matrices, and the proof are given in Appendix~\ref{sec:appB}.
+
+The switching term is bounded because \(|\tanh(\gamma s)|\le1\), and the disturbance is assumed bounded in Eq.~\eqref{eq:state}. Proposition B3 establishes ultimate boundedness of the model-based state when both terms are included (input-to-state stability \cite{sontag,khalil,sontag2008}). The amplitude of the switching term is proportional to \(w_i\). At the mean weight \(w_i\approx0.27\) of the experiment, it is about 27 \% of the amplitude of the ISMC alone. A constant disturbance is removed by the integral term \(c\,\eta\). Without the PID share, \(c=0\) and the loop would have a pole at the origin.
+
+\hypertarget{sec:experiment}{%
+\section{Experimental Evaluation of the Blended Controller}\label{sec:experiment}}
+
+\hypertarget{sec:criteria}{%
+\subsection{Criteria}\label{sec:criteria}}
+
+The performance of each run was evaluated by the distance of the ball from the target \(p_d=(0,0)\) at each sample \(k\),
+
+\begin{equation}\label{eq:ek}
+e_k=\lVert p_k-p_d\rVert,
+\end{equation}
+
+where \(N\) is the total number of samples. Three measures were calculated. The first is the root-mean-square error,
+
+\begin{equation}\label{eq:rmsep}
+\mathrm{RMSE}_p=\sqrt{\frac1N\sum_{k=1}^{N}e_k^2}.
+\end{equation}
+
+The second is the largest error during the run,
+
+\begin{equation}\label{eq:emax}
+e_{\max}=\max_k e_k.
+\end{equation}
+
+The third is the share of the time during which the ball stays within the distance \(r\) of the target. It is calculated as the percentage of the samples whose error does not exceed \(r\),
+
+\begin{equation}\label{eq:pir}
+\Pi_r=\frac{N_r}{N}\times100\,\%.
+\end{equation}
+
+Here \(N_r\) is the number of samples with \(e_k\le r\). For example, \(\Pi_{20}=90\,\%\) means that the ball was within 20 mm of the target during 90 \% of the run. A larger \(\Pi_r\) indicates a better regulation.
+
+The median and the 95th percentile of \(e_k\) and the residence time were also used.
+
+\hypertarget{sec:blendrun}{%
+\subsection{Run of the blended controller and its weights}\label{sec:blendrun}}
+
+The blended controller of Eq.~\eqref{eq:blend} was tested for 60 sec.~The ball was released at the left edge of the plate. Fig.~\ref{fig:blendrun} shows the trajectory, the position, the fuzzy inputs, and the weights of this test.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.75\linewidth]{figs_pdf/Fig_22.pdf}
+\caption{Test of the blended controller (60 sec): ball trajectory (top left), ball position against time (top right), fuzzy inputs (bottom left), and controller weights (bottom right).}\label{fig:blendrun}
+\end{figure}
+
+After the initial transient, the coordinates stayed within about \(\pm20\) mm of the target. The brief spikes in \(x\) coincide with loss of touchscreen contact. The mean weights were 0.16 for PID, 0.57 for SF, and 0.27 for ISMC. The PID share is small, but it keeps the integral action active. The weight of ISMC is high only at the start of the test.
+
+The SF weight is the largest for the following reasons. First, the rule base gives SF the highest output level when all inputs are low. Table~\ref{tab:sevw} gives the weights of the rule base when \(E\), \(V\), and \(D\) are all at the same level. When all are very low, the SF weight is 0.63. Second, the ball stayed close to the target for most of the test, as Fig.~\ref{fig:inputs} and the position error show. The input \(E\) was below about 0.2, and \(V\) was mostly low. The inputs are therefore low, and the rule base allocates the largest share to SF. Therefore, the large SF share is the direct result of the rule base and of the low-error operating condition. It confirms the intended role of SF as the dominant controller near the target.
+
+\begin{table}[tbp]\centering\footnotesize
+\caption{Weights of the rule base when \(E\), \(V\), and \(D\) are all at the same level (from VL to VH).}\label{tab:sevw}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Weight} & \textbf{VL} & \textbf{L} & \textbf{M} & \textbf{H} & \textbf{VH} \\
+\midrule
+\(w_p\) (PID) & 0.21 & 0.17 & 0.11 & 0.11 & 0.11 \\
+\(w_s\) (SF) & 0.63 & 0.56 & 0.45 & 0.29 & 0.18 \\
+\(w_i\) (ISMC) & 0.16 & 0.27 & 0.45 & 0.60 & 0.71 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the quantized inputs, the weights given by the rule base lie inside the convex hull of Fig.~\ref{fig:poles}(a), which was constructed from all possible quantized input combinations. The model-based stability certificate therefore applies to the corresponding weight signals under the assumptions of Proposition B2.
+
+\hypertarget{sec:stats}{%
+\subsection{Comparison with the individual controllers}\label{sec:stats}}
+
+The residence times of all seven runs are compared in Fig.~\ref{fig:resid2}.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.75\linewidth]{figs_pdf/Fig_15.pdf}
+\caption{Residence time of the original controllers, their MLP versions, and the fuzzy blend. The dashed line marks the 60 sec test duration.}\label{fig:resid2}
+\end{figure}
+
+The position errors of all seven runs are compared in Table~\ref{tab:stats} and Fig.~\ref{fig:errors}. Statistics after the first 5 sec are used for the comparison, to exclude the initial transient.
+
+
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{figs_pdf/Fig_24.pdf}
+\caption{Position error of the seven runs. (a) Share of the time during which the error is at most the abscissa (errors after the first 5 sec; dashed curves: MLP controllers; black: fuzzy blend). (b) RMSE after the first 5 sec.}\label{fig:errors}
+\end{figure}
+
+The blended controller kept the ball within 20 mm of the target for 92.8 \% of the time. After the first 5 sec, its RMSE was 11.5 mm. The RMSE values of the other runs were between 27.3 mm (ISMC-MLP) and 44.8 mm (PID). Therefore, the blend reduced the RMSE by 58 \% relative to the best individual controller. Its median error was 7.7 mm. The blend completed the 60 sec test, although it started from the plate edge, about 100 mm from the target. This start is more demanding than the near-center starts of the other trials. Therefore, the blend combined the complementary strengths of the three controllers and gave the lowest position error.
+
+\hypertarget{sec:concl}{%
+\section{Conclusion}\label{sec:concl}}
+
+A fuzzy-supervised blend of three ANN-based controllers was designed and tested on a ball-and-plate device. The PID, SF, and ISMC controllers were represented by multilayer perceptrons, and a Mamdani supervisor blended their commands. The weights were determined from the position error, speed, and acceleration of the ball. The baseline experiments showed that ISMC is the best for large errors and disturbances, SF is the best near the target, and PID provides the integral action that the others lack. These roles were used to design the rule base. A common quadratic Lyapunov function showed that the idealized model-based blend is stable for every admissible weight signal and for plant gains up to 1.4 times the design gain. In the experiment, the blend kept the ball on the plate for 60 sec.~Its position RMSE after the first 5 sec was 11.5 mm, against 27.3 mm for the best individual controller. It is concluded that fuzzy blending of complementary ANN-based controllers is an effective way to improve the stabilization of the ball-and-plate system. Several directions remain for future work. The accuracy of the networks can be increased by enlarging the training set and by tuning the network size. The stability analysis can be extended to the trained networks, including servo dynamics and delay. The membership functions and the rule base can be tuned automatically from data, for example by optimization or reinforcement learning. Other controllers, such as model predictive control, can be added to the blend. The method can be extended to trajectory tracking and to a larger plate velocity range. Finally, it can be applied to other nonlinear systems that have complementary controllers.
+
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\setcounter{figure}{0}
+\setcounter{table}{0}
+\makeatletter
+\renewcommand{\@seccntformat}[1]{Appendix~\csname the#1\endcsname.\quad}
+\makeatother
+
+\hypertarget{sec:appA}{%
+\section{Derivation of the ball dynamics}\label{sec:appA}}
+
+Let the plate rotate about its centre with the angular velocity \(\boldsymbol\Omega=(\Omega_1,\Omega_2,\Omega_3)\), expressed in the plate frame. The angles \(\alpha\) and \(\beta\) are the angles between the plate \(x\)- and \(y\)-axes and the horizontal plane. The vertical unit vector has the plate-frame components \(\mathbf k=(-\sin\alpha,-\sin\beta,k_z)\), and its time derivative in the plate frame is \(\dot{\mathbf k}=-\boldsymbol\Omega\times\mathbf k\) \cite{goldstein}. The first two components give \(\Omega_1=-\dot\beta\) and \(\Omega_2=\dot\alpha\), apart from the factors \(\cos\beta/k_z\) and \(\cos\alpha/k_z\). The rotation \(\Omega_3\) about the plate normal is of second order. For the tilt angles of the device (\(|\alpha|\le7.3^\circ\) and \(|\beta|\le11.9^\circ\), from Eqs.~\eqref{eq:tiltx} and \eqref{eq:tilty}), the factors differ from one by less than 3 \%. Therefore, \(\boldsymbol\Omega\approx(-\dot\beta,\dot\alpha,0)\). Let \(\mathbf r=(x,y,0)\) be the position of the ball. By the kinematics of a rotating frame \cite{goldstein}, the inertial acceleration of the plate point at the position of the ball, with the relative velocity \(\dot{\mathbf r}\), is
+
+\begin{equation}\label{eq:inertial}
+\mathbf a=\ddot{\mathbf r}+2\boldsymbol\Omega\times\dot{\mathbf r}+\dot{\boldsymbol\Omega}\times\mathbf r+\boldsymbol\Omega\times(\boldsymbol\Omega\times\mathbf r).
+\end{equation}
+
+The vectors \(\boldsymbol\Omega\), \(\mathbf r\), and \(\dot{\mathbf r}\) lie in the plate plane. Therefore, the terms \(2\boldsymbol\Omega\times\dot{\mathbf r}\) and \(\dot{\boldsymbol\Omega}\times\mathbf r\) are normal to the plate and are balanced by the normal force. The last term is \(\boldsymbol\Omega(\boldsymbol\Omega\cdot\mathbf r)-\mathbf r\lVert\boldsymbol\Omega\rVert^2\). Its in-plane components are \(-\dot\alpha\dot\beta\,y-x\dot\alpha^2\) and \(-\dot\alpha\dot\beta\,x-y\dot\beta^2\). The gravity components along the plate axes are \(g\sin\alpha\) and \(g\sin\beta\), because these are the angles between the axes and the horizontal. For a ball that slips with negligible friction, the acceleration relative to the plate is the gravity component minus the in-plane frame terms. This gives Eq.~\eqref{eq:ballx} and Eq.~\eqref{eq:bally}. If the ball rolled without slipping, the accelerations would be multiplied by \(5/7\). The design gains of Eq.~\eqref{eq:Kx} and Eq.~\eqref{eq:Ky} correspond to this value, and the ratio between the two cases is \(7/5=1.4\). The two numbers are derived below.
+
+\textbf{Origin of \(\kappa=1\) and \(\kappa=1.4\).} Consider one axis. Let \(m\) and \(r_b\) be the mass and the radius of the ball, and let \(\alpha\) be the tilt angle of the plate. Let \(F\) be the friction force between the ball and the plate. The force balance along the plate is
+
+\begin{equation}\label{eq:force}
+m\ddot x=mg\sin\alpha-F.
+\end{equation}
+
+The friction force is the only force that makes the ball rotate. The moment balance about the centre of the ball is
+
+\begin{equation}\label{eq:moment}
+I\dot\omega=F\,r_b,\qquad I=\tfrac{2}{5}mr_b^2,
+\end{equation}
+
+where \(I\) is the moment of inertia of a solid sphere \cite{goldstein} and \(\omega\) is its angular velocity.
+
+\emph{Case 1: rolling without slipping.} The contact point does not slide, and therefore \(\ddot x=r_b\dot\omega\). Eq.~\eqref{eq:moment} then gives \(F=\tfrac{2}{5}m\ddot x\). Inserting it into Eq.~\eqref{eq:force} gives
+
+\begin{equation}\label{eq:roll}
+\ddot x=\frac{g\sin\alpha}{1+2/5}=\frac{5}{7}\,g\sin\alpha.
+\end{equation}
+
+With \(\sin\alpha=2r\sin u/L_x\), \(v=\sin u\), and small tilt angles, this gives the design gain \(K=10gr/(7L)\), and \(\kappa=1\).
+
+\emph{Case 2: pure slip.} The friction is negligible, \(F=0\), and Eq.~\eqref{eq:force} gives
+
+\begin{equation}\label{eq:slip}
+\ddot x=g\sin\alpha.
+\end{equation}
+
+The ratio of Eq.~\eqref{eq:slip} to Eq.~\eqref{eq:roll} is
+
+\begin{equation}\label{eq:kappa}
+\kappa_{\max}=\frac{g\sin\alpha}{(5/7)\,g\sin\alpha}=\frac{7}{5}=1.4.
+\end{equation}
+
+If the friction is partial, the ball both rolls and slips, and \(0<F<\tfrac{2}{5}m\ddot x\). The acceleration then lies between Eq.~\eqref{eq:roll} and Eq.~\eqref{eq:slip}. Therefore, \(\kappa\in[1,1.4]\) covers all cases.
+
+\hypertarget{sec:appB}{%
+\section{Supporting analysis of the blended loop}\label{sec:appB}}
+
+The following propositions support Section~\ref{sec:analysis}. They concern the idealized model-based blend with the state \(\mathbf z=(\eta,e,\dot e)\) and the matrix \(A(w,\kappa)\) of Eq.~\eqref{eq:Amat}. The gains of the PID controller and the pole locations of SF and ISMC are those of the experiments.
+
+\textbf{Proposition B1 (constant weights).} For constant \(w\), \(\kappa=1\), and positive \(a,b\), the loop with the characteristic polynomial of Eq.~\eqref{eq:charpoly} is asymptotically stable if and only if \(c>0\) and \(Kab>c\).
+
+\emph{Proof.} The polynomial follows from \(A(w,1)\). For \(a,b>0\), all coefficients are positive if and only if \(c>0\). The remaining Routh--Hurwitz condition for the cubic polynomial is \((Kb)(Ka)>Kc\) \cite{franklin}. Dividing by the positive gain \(K\) yields \(Kab>c\). Together with \(c>0\), this ensures that all poles have negative real parts. If \(c=0\), a pole is at the origin. \(\square\)
+
+For the reachable weights, \(K(Kab-c)\) lies between 11.7 and 14.5 on the \(x\)-axis and between 14.1 and 16.1 on the \(y\)-axis. For the stand-alone PID loop, it lies between 8.4 and 28.3.
+
+\textbf{Proposition B2 (quadratic stability for every weight signal).} Let \(\mathcal H\) be the convex hull of the weights obtained by evaluating all \(101^3\) possible quantized input combinations. Its eleven vertices \((w_p,w_s,w_i)\), reported to three decimal places, are
+\[
+\resizebox{0.98\linewidth}{!}{$\displaystyle \begin{array}{lll}
+(0.104,0.409,0.487) & (0.104,0.179,0.717) & (0.105,0.179,0.717) \\ 
+(0.105,0.180,0.715) & (0.107,0.182,0.711) & (0.110,0.186,0.704) \\ 
+(0.113,0.192,0.695) & (0.210,0.609,0.181) & (0.211,0.618,0.171) \\ 
+(0.209,0.633,0.158) & (0.104,0.601,0.294)
+\end{array}$}
+\]
+For each axis, there is a matrix \(P\succ0\) such that \(A(w,\kappa)^{\top}P+PA(w,\kappa)\prec0\) for all \(w\in\mathcal H\) and all \(\kappa\in[1,1.4]\). Consequently, \(V(\mathbf z)=\mathbf z^{\top}P\mathbf z\) satisfies \(\dot V\le-\mu V\) for every measurable weight signal \(w(t)\in\mathcal H\), and the origin is exponentially stable.
+
+\emph{Proof.} Write \(A(w,\kappa)=N+\kappa M(w)\), with \(M\) affine in \(w\). Then \(Q(w,\kappa)=A^{\top}P+PA\) is affine in \(w\) for a fixed \(\kappa\) and affine in \(\kappa\) for a fixed \(w\). The matrices
+
+\begin{equation}\label{eq:Px}
+P_x=\begin{bmatrix}2.561&2.153&0.500\\2.153&3.358&0.722\\0.500&0.722&0.336\end{bmatrix},
+\end{equation}
+
+\begin{equation}\label{eq:Py}
+P_y=\begin{bmatrix}2.570&2.153&0.473\\2.153&3.339&0.677\\0.473&0.677&0.304\end{bmatrix}
+\end{equation}
+
+are positive definite. They were obtained in two steps. First, a Lyapunov equation \cite{khalil} \(A_0^{\top}P+PA_0=-Q_0\) was solved for a nominal loop \(A_0\) with a positive definite matrix \(Q_0\). Second, the matrix \(Q(w,\kappa)=A^{\top}P+PA\) was checked at all the points below. It was verified that \(Q\prec0\) at the 22 points \((w^{(j)},\kappa)\), with \(\kappa\in\{1,1.4\}\). For each endpoint of \(\kappa\), any weight in \(\mathcal H\) is a convex combination of its vertices. By affinity, the corresponding \(Q\) is the same convex combination of the negative definite vertex matrices, and is therefore negative definite \cite{boyd}. For a fixed \(w\in\mathcal H\), the same argument applies to the two endpoints of \(\kappa\), so \(Q\prec0\) throughout \([1,1.4]\). The largest eigenvalue of \(Q\) over the 22 points is \(-0.45\) for \(x\) and \(-0.71\) for \(y\). Define \(q=-\max_{w\in\mathcal H,\,\kappa\in[1,1.4]}\lambda_{\max}(Q)>0\). Since \(\dot V\le-q\lVert\mathbf z\rVert^2\) and \(V\le\lambda_{\max}(P)\lVert\mathbf z\rVert^2\), it follows that \(\dot V\le-\mu V\), where \(\mu=q/\lambda_{\max}(P)\). Thus \(V(t)\le V(0)e^{-\mu t}\), establishing exponential stability. With \(\lambda_{\max}(P)=5.30\) and \(5.28\), the reported decay rate is \(\mu=0.085\ \mathrm{sec^{-1}}\) for \(x\) and \(\mu=0.134\ \mathrm{sec^{-1}}\) for \(y\). \(\square\)
+
+\textbf{Proposition B3 (switching term and disturbances).} With the term \(-w_i\rho\tanh(\gamma s)\) and a bounded disturbance \(d\), the loop is \(\dot{\mathbf z}=A(w,\kappa)\mathbf z+B\delta(t)\), with \(B=(0,0,1)^{\top}\) and \(|\delta|\le1.4\,Kw_i\rho+\bar D\). Under the conditions of Proposition B2, the state is ultimately bounded, and the bound is proportional to \(\sup|\delta|\) (input-to-state stability \cite{khalil,sontag,sontag2008}).
+
+\emph{Proof.} For a constant set point, Eq.~\eqref{eq:state} gives \(\ddot e=\kappa Kv+d\). Substituting the blended law of Eq.~\eqref{eq:explicit} gives
+\[
+\ddot e=-\kappa K(c\eta+ae+b\dot e)-\kappa Kw_i\rho\tanh(\gamma s)+d.
+\]
+The first term belongs to the system matrix \(A\) of Eq.~\eqref{eq:Amat}. The remaining terms are grouped into \(\delta=-\kappa Kw_i\rho\tanh(\gamma s)+d\). They act only on \(\ddot e\), the derivative of the third state, so \(B=(0,0,1)^{\top}\). By the triangle inequality,
+\[
+\begin{aligned}
+|\delta|&\le\kappa Kw_i\rho|\tanh(\gamma s)|+|d|\\
+&\le1.4\,Kw_i\rho+\bar D,
+\end{aligned}
+\]
+since \(|\tanh(\gamma s)|\le1\), \(0\le w_i\le1\), \(\kappa\le1.4\), and \(|d|\le\bar D\). Thus \(\Delta=\sup_{t\ge0}|\delta(t)|\) is finite, even though the switching term depends on the state.
+
+Let \(q>0\) be the worst-case Lyapunov margin defined in Proposition B2, so that \(\mathbf z^{\top}Q\mathbf z\le-q\lVert\mathbf z\rVert^2\). By the Cauchy--Schwarz inequality, \(|\mathbf z^{\top}PB\delta|\le\lVert\mathbf z\rVert\lVert PB\rVert\Delta\). With the same Lyapunov function \(V=\mathbf z^{\top}P\mathbf z\), the complete system gives
+\[
+\begin{aligned}
+\dot V&=\dot{\mathbf z}^{\top}P\mathbf z+\mathbf z^{\top}P\dot{\mathbf z}\\
+&=\mathbf z^{\top}Q\mathbf z+2\mathbf z^{\top}PB\delta\\
+&\le-q\lVert\mathbf z\rVert^2+2\lVert PB\rVert\Delta\lVert\mathbf z\rVert\\
+&=-q\lVert\mathbf z\rVert(\lVert\mathbf z\rVert-R),
+\end{aligned}
+\]
+where \(R=2\lVert PB\rVert\Delta/q\). Hence \(\dot V<0\) whenever \(\lVert\mathbf z\rVert>R\). Inside this radius, the sign of \(\dot V\) is not guaranteed.
+
+To obtain an invariant region, use the eigenvalue bounds of the positive definite matrix \(P\),
+\[
+\lambda_{\min}(P)\lVert\mathbf z\rVert^2\le V(\mathbf z)\le\lambda_{\max}(P)\lVert\mathbf z\rVert^2.
+\]
+Define \(\Omega=\{\mathbf z:V(\mathbf z)\le\lambda_{\max}(P)R^2\}\). On its boundary, \(V=\lambda_{\max}(P)R^2\), so the upper eigenvalue bound gives
+\[
+\lambda_{\max}(P)R^2\le\lambda_{\max}(P)\lVert\mathbf z\rVert^2,
+\qquad \lVert\mathbf z\rVert\ge R.
+\]
+Therefore, \(\dot V\le0\) on the boundary and \(\dot V<0\) outside \(\Omega\). The Lyapunov function cannot increase past the boundary value, so a trajectory starting inside \(\Omega\) cannot leave it. This establishes positive invariance.
+
+For any \(R'>R\), outside the enlarged set \(\Omega'=\{V\le\lambda_{\max}(P)R'^2\}\), the same reasoning gives \(\lVert\mathbf z\rVert>R'\) and
+\[
+\dot V\le-qR'(R'-R)<0.
+\]
+Since this is a strictly negative constant bound, a trajectory starting outside \(\Omega'\) must reach its boundary in finite time. The same invariance argument applies to \(\Omega'\), so the state then stays inside it. Using the lower eigenvalue bound on \(V\) within \(\Omega'\), we obtain \(\lVert\mathbf z\rVert\le\sqrt{\lambda_{\max}(P)/\lambda_{\min}(P)}\,R'\). As \(R'\) can be arbitrarily close to \(R\),
+\[
+\limsup_{t\to\infty}\lVert\mathbf z(t)\rVert
+\le\sqrt{\frac{\lambda_{\max}(P)}{\lambda_{\min}(P)}}\,R.
+\]
+Thus the state is ultimately bounded, with a bound proportional to \(\Delta\). \(\square\)
+
+
+% Proposition B4 reconstructed from latest available editable proof files.
+\textbf{Proposition B4 (practical stability and safety of the ANN-based blended controller).} Consider Eq.~(11) with the applied ANN command of Eq.~(23) and the weights and gains of Proposition B2. Assume the error and disturbance bounds hold on \(\Omega_0\) and \(\lambda_{\max}(S)R^2<c_0\). Then \(\Omega_0\) is positively invariant and the position--velocity state is ultimately bounded. If \(c_0\le c_{\rm safe}\), every trajectory starting in \(\Omega_0\) stays within the plate limits under the modeled dynamics \cite{hertneck,khalil,sontag2008}.
+\textbf{Proof.} The ANN inputs do not include the integral state of the PID or ISMC law. We therefore first derive a static reference from the stable model of Proposition B2 rather than assuming that the neural networks reproduce those states. For each axis $\ell\in\{x,y\}$, let $\chi_\ell=(e_\ell,\dot e_\ell)^\top$ and partition the corresponding matrix of Eqs.~\eqref{eq:Px}--\eqref{eq:Py} as
+\[
+\begin{gathered}
+ P_\ell=\begin{bmatrix}p_\ell&h_\ell^\top\\h_\ell&C_\ell\end{bmatrix},\quad
+ S_\ell=C_\ell-h_\ell h_\ell^\top/p_\ell\succ0,\\
+ T_\ell=\begin{bmatrix}-h_\ell^\top/p_\ell\\I_2\end{bmatrix}.
+\end{gathered}
+\]
+For fixed $\chi_\ell$, the minimum of $z_\ell^\top P_\ell z_\ell$ over the integral coordinate occurs at $\eta_\ell^*=-h_\ell^\top\chi_\ell/p_\ell$. Hence $z_\ell^*=T_\ell\chi_\ell$ and $P_\ell T_\ell=[0_{1\times2};\,S_\ell]$. This minimization has a precise geometric meaning: the sublevel set $\{\chi_\ell:\chi_\ell^\top S_\ell\chi_\ell\leq c\}$ is exactly the projection onto the position--velocity coordinates of $\{(\eta_\ell,\chi_\ell):z_\ell^\top P_\ell z_\ell\leq c\}$. Indeed, completing the square gives
+\[
+ z_\ell^\top P_\ell z_\ell=p_\ell\bigl(\eta_\ell+h_\ell^\top\chi_\ell/p_\ell\bigr)^2+\chi_\ell^\top S_\ell\chi_\ell.
+\]
+The minimizing lift exists for every $\chi_\ell\in\mathbb R^2$; it does not restrict the reduced state space, and it is an auxiliary construction rather than a claim that the actual integral state equals $\eta_\ell^*$. 
+
+Define the static reference command $v_\ell^*=-(a_\ell e_\ell+b_\ell\dot e_\ell+c_\ell\eta_\ell^*)$. If $F_\ell$ denotes the last two rows of $A(w,\kappa_\ell)T_\ell$, then Proposition B2 implies
+\[
+ F_\ell^\top S_\ell+S_\ell F_\ell=T_\ell^\top(A^\top P_\ell+P_\ell A)T_\ell
+ \preceq -q_\ell T_\ell^\top T_\ell\preceq-q_\ell I_2.
+\]
+To see the matrix identity, let $E=[0_{2\times1}\ I_2]$. Then $ET_\ell=I_2$, $T_\ell^\top P_\ell=S_\ell E$, and $F_\ell=EA T_\ell$. Consequently $T_\ell^\top P_\ell A T_\ell=S_\ell F_\ell$, with the transpose giving the other term. Moreover, $T_\ell^\top T_\ell\succeq I_2$. The common matrices $P_\ell$ and $S_\ell$ are fixed, so no time derivative of $S_\ell$ arises when the admissible weights vary.
+
+Thus the reference is exponentially stable for the same admissible time-varying weights and gains. Let $X=(\chi_x^\top,\chi_y^\top)^\top$, $S=\operatorname{diag}(S_x,S_y)$, $F=\operatorname{diag}(F_x,F_y)$, and $q=\min(q_x,q_y)>0$, where $\operatorname{diag}(\cdot)$ denotes block-diagonal assembly. Set $b_0=(0,1)^\top$, $G=\operatorname{diag}(\kappa_x K_x b_0,\kappa_y K_y b_0)$ and $B=\operatorname{diag}(b_0,b_0)$. Define the error $\varepsilon=v_{\rm ANN}-v^*$ using the applied normalized ANN command (including saturation). This exact decomposition includes cross-axis effects and discrepancies due to omitted internal states. Then Eq.~(11) yields
+\[
+ \dot X=FX+G\varepsilon+Bd,\qquad W=X^\top SX.
+\]
+In coordinates, $G\varepsilon=(0,\kappa_xK_x\varepsilon_x,0,\kappa_yK_y\varepsilon_y)^\top$ and $Bd=(0,d_x,0,d_y)^\top$: both enter the acceleration equations. The error is measured against the constructed reference $v^*$, which need not equal the original blended controller command. A bound on training error against the original controller alone does not establish $\bar\varepsilon$; the discrepancy from $v^*$ must also be bounded over the region considered.
+
+Assume $\|\varepsilon\|\leq\bar\varepsilon$ and $\|d\|\leq\bar D$ uniformly on a region containing $\Omega_0=\{X:W(X)\leq c_0\}$. With $\Gamma=\max_{\kappa_x,\kappa_y\in[1,1.4]}\|SG\|_2$, the Cauchy--Schwarz inequality gives
+\[
+ \begin{aligned}
+ \dot W&=X^\top(F^\top S+SF)X+2X^\top SG\varepsilon+2X^\top SBd\\
+ &\leq-q\|X\|^2+2(\Gamma\bar\varepsilon+\|SB\|_2\bar D)\|X\|\\
+ &=-q\|X\|(\|X\|-R),\qquad R=2(\Gamma\bar\varepsilon+\|SB\|_2\bar D)/q.
+ \end{aligned}
+\]
+If $c_0>\lambda_{\max}(S)R^2$, the boundary of $\Omega_0$ satisfies $\|X\|>R$ and $\dot W<0$, so $\Omega_0$ is positively invariant. For every $R'>R$ with $\lambda_{\max}(S)R'^2<c_0$, the derivative outside $\{W\leq\lambda_{\max}(S)R'^2\}$ is bounded above by $-qR'(R'-R)<0$. Trajectories enter that set in finite time and remain there. Taking the limit as $R'$ approaches $R$ from above gives
+\[
+ \limsup_{t\to\infty}\|X(t)\|\leq\sqrt{\lambda_{\max}(S)/\lambda_{\min}(S)}\,R.
+\]
+
+\begin{sloppypar}
+The radius $R$ identifies where strict Lyapunov decrease is guaranteed; it is not itself an invariant ball. Define $c_R=\lambda_{\max}(S)R^2$ and $\Omega_R=\{X:W(X)\leq c_R\}$. The preceding argument implies $\limsup_{t\to\infty}W(X(t))\leq c_R$. In particular, the state approaches this ultimate neighborhood, and every slightly larger Lyapunov sublevel set within $\Omega_0$ is positively invariant.
+\end{sloppypar}
+
+The threshold $R$ concerns the full state $X$, including both position errors and their rates; it is not a physical radius on the plate. Let $\Pi=[r_x^\top;r_y^\top]$, where $r_x=(1,0,0,0)^\top$ and $r_y=(0,0,1,0)^\top$, and define the radial position error $r=\|\Pi X\|_2=\sqrt{e_x^2+e_y^2}$. The induced-norm inequality applied to $\Pi S^{-1/2}S^{1/2}X$ gives
+\[
+ r^2\leq\lambda_{\max}(\Pi S^{-1}\Pi^\top)W(X).
+\]
+Hence, for $X(0)\in\Omega_0$, $r(t)\leq\sqrt{c_0\lambda_{\max}(\Pi S^{-1}\Pi^\top)}$, and
+\[
+ \limsup_{t\to\infty}r(t)\leq R\sqrt{\lambda_{\max}(S)\lambda_{\max}(\Pi S^{-1}\Pi^\top)}.
+\]
+These are sufficient position bounds: velocity affects the Lyapunov level even though $r$ depends only on position.
+
+\textit{Physical safety of the ball.} For a target at the plate center, the geometric limits are $L_x/2=0.1175$ m and $L_y/2=0.0725$ m. Let $\ell_x=0.1175-m_x$ and $\ell_y=0.0725-m_y$, where $m_x,m_y>0$ are chosen safety margins smaller than the respective half-lengths. The safe position set is $|e_x|\leq\ell_x$, $|e_y|\leq\ell_y$. With $X=(e_x,\dot e_x,e_y,\dot e_y)^\top$, let $r_x=(1,0,0,0)^\top$ and $r_y=(0,0,1,0)^\top$. By Cauchy--Schwarz,
+\[
+ |e_j|=|r_j^\top X|\leq\sqrt{r_j^\top S^{-1}r_j}\,\sqrt{W(X)},\qquad j\in\{x,y\}.
+\]
+
+Therefore, a sufficient condition for practical stability and physical safety is
+\[
+ \boxed{\lambda_{\max}(S)R^2<c_0\leq c_{\rm safe},\qquad
+ c_{\rm safe}=\min_{j\in\{x,y\}}\frac{\ell_j^2}{r_j^\top S^{-1}r_j}.}
+\]
+If $X(0)\in\Omega_0$ and the assumed uncertainty and error bounds hold throughout $\Omega_0$, the boundary has $\dot W<0$. Thus $W(X(t))\leq c_0$ for all $t\geq0$, and the position cannot cross the safe limits. In the worst case allowed by the bounds, the ball approaches the neighborhood $\Omega_R$; if it moves outside that neighborhood, the Lyapunov function strictly decreases until it returns to any slightly enlarged neighborhood. Exact convergence to the target is not necessary for safe balancing. Fig.~\ref{fig:safety} illustrates the containment condition. If both perturbations vanish identically, $\dot W\leq-qW/\lambda_{\max}(S)$ also gives exponential stability. $\square$
+
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\linewidth]{figs_pdf/B4_safety.pdf}
+\caption{Schematic projections of the invariant operating region $\Omega_0$ and ultimate neighborhood $\Omega_R$ within the physical plate boundary.}\label{fig:safety}
+\end{figure}
+\section*{Author contributions}
+Amir Hajibeygi: Software, formal analysis, validation, visualization, experimental setup construction.\\
+Seyyed Erfan Hosseini: Validation, writing -- original draft, experimental setup construction.\\
+Ehsan Vafa: Conceptualization, supervision, writing -- review \& editing.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{Data availability}
+The datasets and control codes used in this study are available on Zenodo at \url{https://doi.org/10.5281/zenodo.25719576}.
+
+\section*{Declaration of competing interests}
+The authors declare that they have no competing interests.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work, the authors used ChatGPT to assist with manuscript editing and the development and clarification of the stability proof.
+
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}
+\bibitem{awtar} S. Awtar, C. Bernard, N. Boklund, A. Master, D. Ueda, and K. C. Craig, ``Mechatronic design of a ball-on-plate balancing system,'' \emph{Mechatronics}, vol.~12, no. 2, pp.~217--228, 2002. doi: \href{https://doi.org/10.1016/S0957-4158(01)00062-9}{10.1016/S0957-4158(01)00062-9}.
+\bibitem{hauser} J. Hauser, S. Sastry, and P. Kokotovi\'{c}, ``Nonlinear control via approximate input--output linearization: the ball and beam example,'' \emph{IEEE Trans. Autom. Control}, vol.~37, no. 3, pp.~392--398, 1992.
+\bibitem{bai2006} M. Bai, H. Lu, J. Su, and Y. Tian, ``Motion control of ball and plate system using supervisory fuzzy controller,'' in \emph{Proc. 6th World Congress on Intelligent Control and Automation (WCICA)}, vol.~2, 2006. doi: \href{https://doi.org/10.1109/WCICA.2006.1713557}{10.1109/WCICA.2006.1713557}.
+\bibitem{zn} J. G. Ziegler and N. B. Nichols, ``Optimum settings for automatic controllers,'' \emph{Trans. ASME}, vol.~64, no.~8, pp.~759--765, 1942. doi: \href{https://doi.org/10.1115/1.4019264}{10.1115/1.4019264}.
+\bibitem{astrom} K. J. Åström and T. Hägglund, \emph{PID Controllers: Theory, Design, and Tuning}, 2nd ed.~Research Triangle Park, NC: ISA, 1995.
+\bibitem{franklin} G. F. Franklin, J. D. Powell, and A. Emami-Naeini, \emph{Feedback Control of Dynamic Systems}, 7th ed.~Upper Saddle River, NJ: Pearson, 2015.
+\bibitem{knuplez} A. Knuple\v{z}, A. Chowdhury, and R. Sve\v{c}ko, ``Modeling and control design for the ball and plate system,'' in \emph{Proc. IEEE Int. Conf. Industrial Technology (ICIT)}, Maribor, Slovenia, 2003, pp.~1064--1067. doi: \href{https://doi.org/10.1109/ICIT.2003.1290810}{10.1109/ICIT.2003.1290810}.
+\bibitem{yuan} D. Yuan and Z. Zhang, ``Modelling and control scheme of the ball--plate trajectory-tracking pneumatic system with a touch screen and a rotary cylinder,'' \emph{IET Control Theory Appl.}, vol.~4, no. 4, pp.~573--589, 2010.
+\bibitem{mochizuki} S. Mochizuki and H. Ichihara, ``Generalized Kalman--Yakubovich--Popov lemma based I-PD controller design for ball and plate system,'' \emph{J. Appl. Math.}, vol.~2013, art. 854631, 2013. doi: \href{https://doi.org/10.1155/2013/854631}{10.1155/2013/854631}.
+\bibitem{kassem} A. Kassem, H. Haddad, and C. Albitar, ``Comparison between different methods of control of ball and plate system with 6DOF Stewart platform,'' \emph{IFAC-PapersOnLine}, vol.~48, no. 11, pp.~47--52, 2015. doi: \href{https://doi.org/10.1016/j.ifacol.2015.09.158}{10.1016/j.ifacol.2015.09.158}.
+\bibitem{utkinguldner} V. Utkin, J. Guldner, and J. Shi, \emph{Sliding Mode Control in Electro-Mechanical Systems}, 2nd ed.~Boca Raton, FL: CRC Press, 2009.
+\bibitem{edwards} C. Edwards and S. K. Spurgeon, \emph{Sliding Mode Control: Theory and Applications}. London, U.K.: Taylor \& Francis, 1998.
+\bibitem{debono} D. Debono and M. Bugeja, ``Application of sliding mode control to the ball and plate problem,'' in \emph{Proc. 12th Int. Conf. Informatics in Control, Automation and Robotics (ICINCO)}, Colmar, France, 2015, pp.~412--419. doi: \href{https://doi.org/10.5220/0005569804120419}{10.5220/0005569804120419}.
+\bibitem{bang} H. Bang and Y. S. Lee, ``Implementation of a ball and plate control system using sliding mode control,'' \emph{IEEE Access}, vol.~6, pp.~32401--32408, 2018. doi: \href{https://doi.org/10.1109/ACCESS.2018.2838544}{10.1109/ACCESS.2018.2838544}.
+\bibitem{morales} L. Morales, O. Camacho, P. Leica, and D. Chávez, ``A sliding-mode controller from a reduced system model: ball and plate system experimental application,'' in \emph{Proc. 14th Int. Conf. Informatics in Control, Automation and Robotics (ICINCO)}, Madrid, Spain, 2017, pp.~590--597. doi: \href{https://doi.org/10.5220/0006425905900597}{10.5220/0006425905900597}.
+\bibitem{naderolasli} A. Naderolasli, ``Stabilization of plate and ball nonlinear system with limited field-of-view sensors using constrained adaptive sliding-mode controller,'' \emph{Advanced Control for Applications}, vol.~7, no. 3, art. e70025, 2025, doi: 10.1002/adc2.70025.
+\bibitem{osama} M. H. Osama, K. Rsetam, Z. Cao, and Z. Man, ``Robust trajectory control of underactuated ball and plate system using continuous full-order sliding mode controller,'' \emph{Machines}, vol.~14, no. 8, art. 882, 2026, doi: 10.3390/machines14080882.
+\bibitem{slotine} J.-J. E. Slotine and W. Li, \emph{Applied Nonlinear Control}. Englewood Cliffs, NJ: Prentice Hall, 1991.
+\bibitem{narendra90} K. S. Narendra and K. Parthasarathy, ``Identification and control of dynamical systems using neural networks,'' \emph{IEEE Trans. Neural Netw.}, vol.~1, no. 1, pp.~4--27, 1990. doi: \href{https://doi.org/10.1109/72.80202}{10.1109/72.80202}.
+\bibitem{hunt} K. J. Hunt, D. Sbarbaro, R. \.{Z}bikowski, and P. J. Gawthrop, ``Neural networks for control systems---a survey,'' \emph{Automatica}, vol.~28, no. 6, pp.~1083--1112, 1992. doi: \href{https://doi.org/10.1016/0005-1098(92)90053-I}{10.1016/0005-1098(92)90053-I}.
+\bibitem{lewis} F. L. Lewis, S. Jagannathan, and A. Yesildirek, \emph{Neural Network Control of Robot Manipulators and Nonlinear Systems}. London, U.K.: Taylor \& Francis, 1999.
+\bibitem{zadeh} L. A. Zadeh, ``Fuzzy sets,'' \emph{Inf. Control}, vol.~8, no. 3, pp.~338--353, 1965. doi: \href{https://doi.org/10.1016/S0019-9958(65)90241-X}{10.1016/S0019-9958(65)90241-X}.
+\bibitem{jang} J.-S. R. Jang, ``ANFIS: Adaptive-network-based fuzzy inference system,'' \emph{IEEE Trans. Syst., Man, Cybern.}, vol.~23, no. 3, pp.~665--685, 1993.
+\bibitem{fan} X. Fan, N. Zhang, and S. Teng, ``Trajectory planning and tracking of ball and plate system using hierarchical fuzzy control scheme,'' \emph{Fuzzy Sets Syst.}, vol.~144, no. 2, pp.~297--312, 2004. doi: \href{https://doi.org/10.1016/S0165-0114(03)00135-0}{10.1016/S0165-0114(03)00135-0}.
+\bibitem{dong} X. Dong, Y. Zhao, Y. Xu, Z. Zhang, and P. Shi, ``Design of PSO fuzzy neural network control for ball and plate system,'' \emph{Int. J. Innov. Comput. Inf. Control}, vol.~7, no. 12, pp.~7091--7103, 2011.
+\bibitem{parisini} T. Parisini and R. Zoppoli, ``A receding-horizon regulator for nonlinear systems and a neural approximation,'' \emph{Automatica}, vol.~31, no. 10, pp.~1443--1451, 1995. doi: \href{https://doi.org/10.1016/0005-1098(95)00044-W}{10.1016/0005-1098(95)00044-W}.
+\bibitem{karg} B. Karg and S. Lucia, ``Efficient representation and approximation of model predictive control laws via deep learning,'' \emph{IEEE Trans. Cybern.}, vol.~50, no. 9, pp.~3866--3878, 2020.
+\bibitem{hertneck} M. Hertneck, J. Köhler, S. Trimpe, and F. Allgöwer, ``Learning an approximate model predictive controller with guarantees,'' \emph{IEEE Control Syst. Lett.}, vol.~2, no. 3, pp.~543--548, 2018.
+\bibitem{rugh} W. J. Rugh and J. S. Shamma, ``Research on gain scheduling,'' \emph{Automatica}, vol.~36, no. 10, pp.~1401--1425, 2000. doi: \href{https://doi.org/10.1016/S0005-1098(00)00058-3}{10.1016/S0005-1098(00)00058-3}.
+\bibitem{zhao} Z.-Y. Zhao, M. Tomizuka, and S. Isaka, ``Fuzzy gain scheduling of PID controllers,'' \emph{IEEE Trans. Syst., Man, Cybern.}, vol.~23, no. 5, pp.~1392--1398, 1993.
+\bibitem{takagi} T. Takagi and M. Sugeno, ``Fuzzy identification of systems and its applications to modeling and control,'' \emph{IEEE Trans. Syst., Man, Cybern.}, vol.~SMC-15, no. 1, pp.~116--132, 1985. doi: \href{https://doi.org/10.1109/TSMC.1985.6313399}{10.1109/TSMC.1985.6313399}.
+\bibitem{tanaka} K. Tanaka and M. Sugeno, ``Stability analysis and design of fuzzy control systems,'' \emph{Fuzzy Sets Syst.}, vol.~45, no. 2, pp.~135--156, 1992.
+\bibitem{narendra97} K. S. Narendra and J. Balakrishnan, ``Adaptive control using multiple models,'' \emph{IEEE Trans. Autom. Control}, vol.~42, no. 2, pp.~171--187, 1997. doi: \href{https://doi.org/10.1109/9.554398}{10.1109/9.554398}.
+\bibitem{murray} R. Murray-Smith and T. A. Johansen, Eds., \emph{Multiple Model Approaches to Nonlinear Modelling and Control}. London, U.K.: Taylor \& Francis, 1997.
+\bibitem{hespanha} J. P. Hespanha, D. Liberzon, and A. S. Morse, ``Overcoming the limitations of adaptive control by means of logic-based switching,'' \emph{Syst. Control Lett.}, vol.~49, no. 1, pp.~49--65, 2003. doi: \href{https://doi.org/10.1016/S0167-6911(02)00342-0}{10.1016/S0167-6911(02)00342-0}.
+\bibitem{jacobs} R. A. Jacobs, M. I. Jordan, S. J. Nowlan, and G. E. Hinton, ``Adaptive mixtures of local experts,'' \emph{Neural Comput.}, vol.~3, no. 1, pp.~79--87, 1991.
+\bibitem{shorten} R. Shorten, F. Wirth, O. Mason, K. Wulff, and C. King, ``Stability criteria for switched and hybrid systems,'' \emph{SIAM Rev.}, vol.~49, no. 4, pp.~545--592, 2007. doi: \href{https://doi.org/10.1137/05063516X}{10.1137/05063516X}.
+\bibitem{goldstein} H. Goldstein, C. Poole, and J. Safko, \emph{Classical Mechanics}, 3rd ed.~San Francisco, CA: Addison-Wesley, 2002.
+\bibitem{utkinshi} V. Utkin and J. Shi, ``Integral sliding mode in systems operating under uncertainty conditions,'' in \emph{Proc. 35th IEEE Conf. Decision and Control}, 1996, pp.~4591--4596. doi: \href{https://doi.org/10.1109/CDC.1996.577594}{10.1109/CDC.1996.577594}.
+\bibitem{utkin77} V. I. Utkin, ``Variable structure systems with sliding modes,'' \emph{IEEE Trans. Autom. Control}, vol.~22, no. 2, pp.~212--222, 1977. doi: \href{https://doi.org/10.1109/TAC.1977.1101446}{10.1109/TAC.1977.1101446}.
+\bibitem{pomerleau} D. A. Pomerleau, ``ALVINN: An autonomous land vehicle in a neural network,'' in \emph{Advances in Neural Information Processing Systems 1}, 1989, pp.~305--313.
+\bibitem{ross} S. Ross, G. Gordon, and D. Bagnell, ``A reduction of imitation learning and structured prediction to no-regret online learning,'' in \emph{Proc. 14th Int. Conf. Artificial Intelligence and Statistics (AISTATS)}, 2011, pp.~627--635.
+\bibitem{nair} V. Nair and G. E. Hinton, ``Rectified linear units improve restricted Boltzmann machines,'' in \emph{Proc. 27th Int. Conf. Machine Learning (ICML)}, 2010, pp.~807--814.
+\bibitem{goodfellow} I. Goodfellow, Y. Bengio, and A. Courville, \emph{Deep Learning}. Cambridge, MA: MIT Press, 2016.
+\bibitem{hornik} K. Hornik, M. Stinchcombe, and H. White, ``Multilayer feedforward networks are universal approximators,'' \emph{Neural Netw.}, vol.~2, no. 5, pp.~359--366, 1989.
+\bibitem{leshno} M. Leshno, V. Y. Lin, A. Pinkus, and S. Schocken, ``Multilayer feedforward networks with a nonpolynomial activation function can approximate any function,'' \emph{Neural Netw.}, vol.~6, no.~6, pp.~861--867, 1993. doi: \href{https://doi.org/10.1016/S0893-6080(05)80131-5}{10.1016/S0893-6080(05)80131-5}.
+\bibitem{kingma} D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' in \emph{Proc. 3rd Int. Conf. Learning Representations (ICLR)}, 2015.
+\bibitem{passino} K. M. Passino and S. Yurkovich, \emph{Fuzzy Control}. Menlo Park, CA: Addison-Wesley, 1998.
+\bibitem{lee90} C. C. Lee, ``Fuzzy logic in control systems: fuzzy logic controller---Part I,'' \emph{IEEE Trans. Syst., Man, Cybern.}, vol.~20, no. 2, pp.~404--418, 1990. doi: \href{https://doi.org/10.1109/21.52551}{10.1109/21.52551}.
+\bibitem{liberzon} D. Liberzon, \emph{Switching in Systems and Control}. Boston, MA: Birkhäuser, 2003. doi: \href{https://doi.org/10.1007/978-1-4612-0017-8}{10.1007/978-1-4612-0017-8}.
+\bibitem{krogh} A. Krogh and J. Vedelsby, ``Neural network ensembles, cross validation, and active learning,'' in \emph{Advances in Neural Information Processing Systems 7}, 1995, pp.~231--238.
+\bibitem{mamdani} E. H. Mamdani and S. Assilian, ``An experiment in linguistic synthesis with a fuzzy logic controller,'' \emph{Int. J. Man-Mach. Stud.}, vol.~7, no. 1, pp.~1--13, 1975. doi: \href{https://doi.org/10.1016/S0020-7373(75)80002-2}{10.1016/S0020-7373(75)80002-2}.
+\bibitem{khalil} H. K. Khalil, \emph{Nonlinear Systems}, 3rd ed.~Upper Saddle River, NJ: Prentice Hall, 2002.
+\bibitem{boyd} S. Boyd, L. El Ghaoui, E. Feron, and V. Balakrishnan, \emph{Linear Matrix Inequalities in System and Control Theory}. Philadelphia, PA: SIAM, 1994. doi: \href{https://doi.org/10.1137/1.9781611970777}{10.1137/1.9781611970777}.
+\bibitem{sontag} E. D. Sontag, ``Smooth stabilization implies coprime factorization,'' \emph{IEEE Trans. Autom. Control}, vol.~34, no. 4, pp.~435--443, 1989.
+\bibitem{sontag2008} E. D. Sontag, ``Input to state stability: Basic concepts and results,'' in \emph{Nonlinear and Optimal Control Theory}, Lecture Notes in Mathematics, vol.~1932. Berlin: Springer, 2008, pp.~163--220. doi: \href{https://doi.org/10.1007/978-3-540-77653-6_3}{10.1007/978-3-540-77653-6\_3}.
+\end{thebibliography}
+\end{document}

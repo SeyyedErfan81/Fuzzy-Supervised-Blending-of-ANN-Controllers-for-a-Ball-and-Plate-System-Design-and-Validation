@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this research repository, please cite the accompanying manuscript."
+title: "Design and Experimental Validation of Fuzzy-Supervised Blending of ANN-Based Controllers for a Ball-and-Plate System"
+type: software
+authors:
+  - family-names: Hajibeygi
+    given-names: Amir
+    affiliation: "Sharif University of Technology"
+  - family-names: Hosseini
+    given-names: Seyyed Erfan
+    affiliation: "Sharif University of Technology"
+  - family-names: Vafa
+    given-names: Ehsan
+    affiliation: "Sharif University of Technology"
+repository-code: "https://github.com/SeyyedErfan81/Fuzzy-Supervised-Blending-of-ANN-Controllers-for-a-Ball-and-Plate-System-Design-and-Validation"
+keywords:
+  - ball-and-plate
+  - fuzzy supervisory control
+  - artificial neural networks
+  - integral sliding-mode control
+  - Arduino
+preferred-citation:
+  type: unpublished
+  title: "Design and Experimental Validation of Fuzzy-Supervised Blending of ANN-Based Controllers for a Ball-and-Plate System"
+  authors:
+    - family-names: Hajibeygi
+      given-names: Amir
+    - family-names: Hosseini
+      given-names: Seyyed Erfan
+    - family-names: Vafa
+      given-names: Ehsan
